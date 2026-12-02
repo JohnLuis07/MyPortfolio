@@ -70,9 +70,6 @@ p { text-wrap: pretty; }
 .world-controls button, .world-zoom button, .world-cycle button { border-color: #a5c58a2e; box-shadow: none; background: #0e1810; width: 40px; height: 42px; }
 .world-hotspot { background: #0d170fed; border-color: #b8d8974a; box-shadow: 0 3px 12px #0004; font-size: 9px; border-radius: 7px; }
 .world-drag-hint { font-size: 7px; letter-spacing: .6px; }
-.ticker { background: #121a14; border-color: #a4bc9117; padding-block: 13px; }
-.ticker > div { font-size: 10px; letter-spacing: 1.7px; color: #a1b197; }
-.ticker span { font-size: 18px; opacity: .7; }
 
 /* Chapters: distinct accents, with consistent spacing and readable small type. */
 .section { padding-block: 60px; }
@@ -130,13 +127,9 @@ p { text-wrap: pretty; }
 .experience-end { color: #8fa082; }
 
 /* Project illustrations are original diagrams, not screenshots of the applications. */
-.project-toolbar { margin-block: 24px 16px; }
-.project-toolbar > p { color: #c4cebA; font-size: 14px; }
-.project-filter-state { font-size: 10px; border: 1px solid #dfbc8230; background: #dfbc8208; color: #d4bb91; padding: 7px 11px; border-radius: 6px; }
+
 .project-search { background: #111a14; border-color: #a6bf8d32; border-radius: 10px; max-width: 460px; }
-.project-search input { min-height: 48px; font-size: 13px; }
-.project-search-row { margin-bottom: 24px; }
-.project-search-row > p { font-size: 11px; color: #9aab90; }
+.project-search input { min-height: 48px; font-size: 1rem; }
 .project-grid { gap: 20px; }
 .project-grid .project { padding: 10px 10px 20px; border-radius: 15px; background: #141c17; border-color: #b6cfa123; box-shadow: none; }
 .project-grid .project:hover { border-color: #b6cfa162; background: #18231b; box-shadow: 0 12px 28px #0003; }
@@ -328,10 +321,7 @@ footer > div a { font-size: 11px; }
   .experience-bento .experience-item, .experience-bento .experience-item:nth-child(3) { padding: 22px 18px; }
   .experience-bento h3 { font-size: 18px; }.experience-bento p { font-size: 13px; line-height: 1.85; }
   .experience-bento .skill-tags > span { font-size: 10px; }.workflow-map { gap: 5px; }.workflow-map span { font-size: 9px; padding: 8px 6px; }
-  .project-toolbar { margin-top: 19px; gap: 10px; }.project-toolbar > p { font-size: 13px; max-width: 200px; }
-  .project-filter-state { font-size: 9px; padding: 6px 9px; }
-  .project-search-row { gap: 11px; margin-bottom: 20px; }.project-search input { font-size: 12px; min-height: 46px; }
-  .project-search-row > p { font-size: 10px; }.project-grid { grid-template-columns: 1fr; gap: 18px; }
+  .project-grid { grid-template-columns: 1fr; gap: 18px; }
   .project-grid .project { padding-bottom: 20px; }.project-visual { height: 245px; }
   .project-illustration { inset: 38px 40px 79px; }.project-art-content { left: 18px; right: 18px; bottom: 18px; }
   .project-art-content strong { font-size: 20px; }.project-art-content > span { font-size: 10px; }
@@ -366,3 +356,95 @@ footer > div a { font-size: 11px; }
 /* Keep text crisp and the keyboard shortcut out of the visual reading flow. */
 .spatial-copy h1 .serif, .spatial-section h2, .spatial-section h2 .serif, .contact h2, .contact h2 .serif { text-shadow: none; }
 .skip-link:not(:focus) { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* Keep navigation, reading, and browsing controls comfortable at every width. */
+.nav, .nav-contact, .section-top > .text-link,
+.hero-actions .button, .hero-at-a-glance strong, .project-source {
+  font-size: .875rem;
+}
+.hero-actions .social-icon { width: 44px; height: 44px; }
+.foundry-hero h1 {
+  margin-top: .18em;
+  font-size: clamp(3.5rem, 6.5vw, 6.25rem);
+  letter-spacing: -.055em;
+  line-height: .95;
+  text-wrap: wrap;
+}
+.foundry-hero h1 .serif { display: block; letter-spacing: -.04em; }
+.hero .eyebrow, .section > .section-top .eyebrow, .about > div > .eyebrow {
+  color: #b6c8aa;
+  font-size: .75rem;
+  letter-spacing: .11em;
+}
+.foundry-hero .hero-description, .experience-focus p, .experience-bento p,
+.project-grid > .project > p, .about-layout .about-copy > p, .background-content p,
+.toolkit-insight > p, .contact-destination > p, .contact-bottom > p, .dialog-description {
+  color: #bac7b8;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+.hero-at-a-glance small, .project-heading > span { font-size: .75rem; }
+.section-top h2, .about h2 { font-size: clamp(2.25rem, 4.1vw, 3.75rem); }
+.section-top > .text-link { min-height: 44px; }
+
+.project-toolbar {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin: 0;
+}
+.project-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #111813;
+}
+.project-categories button {
+  padding: 0 16px;
+  min-height: 44px;
+  border-radius: 7px;
+  color: #c1cdbd;
+  font-size: .875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.project-categories button:hover { background: #c1ed981c; }
+.project-categories button[aria-pressed=true] { background: var(--green); color: #172216; }
+.project-search { flex: 1 1 17rem; min-width: 0; }
+.project-results {
+  margin: 12px 0 18px;
+  color: #b0bda9;
+  font-size: .875rem;
+}
+.project-grid .project { display: flex; flex-direction: column; }
+.project-grid .project > .project-visual,
+.project-grid .project > .project-heading,
+.project-grid .project > .project-source { align-self: stretch; }
+.project-grid .project > .project-source { margin-top: auto; }
+.project-grid .project > p { margin-bottom: 15px; }
+.project-pavilion { margin-top: 24px; }
+.project-pavilion > summary {
+  width: fit-content;
+  padding: 11px 15px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: #c5d9b9;
+  font-size: .875rem;
+  cursor: pointer;
+}
+.project-pavilion > summary:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; }
+.project-pavilion[open] > summary { margin-bottom: 14px; }
+
+@media (max-width: 600px) {
+  .foundry-hero h1 { font-size: clamp(3.15rem, 12vw, 4.5rem); }
+  .foundry-hero .hero-description { margin-block: 18px 22px; }
+  .hero-actions .button { padding-inline: 13px; }
+  .hero-at-a-glance a { align-items: flex-start; }
+  .hero-at-a-glance strong { font-size: .8125rem; }
+  .project-categories, .project-search { width: 100%; max-width: none; }
+  .project-categories button { flex: 1 1 auto; padding-inline: 10px; }
+}

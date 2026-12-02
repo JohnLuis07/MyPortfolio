@@ -21,7 +21,20 @@ const stations = [
 ];
 const overview = { title: "Welcome to my digital workspace.", text: "A small world of ideas, engineering, and the things I build. Pick a station to explore.", action: "Explore my experience", id: "experience" };
 
-export default function FoundryWorld() {
+type Exhibit = { name: string; category: string; language: string };
+type StudioProps = { projects: Exhibit[]; onOpenProject: (index: number, trigger: HTMLButtonElement | null) => void };
+
+export default function FoundryWorld({ projects, onOpenProject }: StudioProps) {
+  const [exhibit, setExhibit] = useState(0);
+  const exhibitRef = useRef(0);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const paintMonitor = useRef<((index: number) => void) | null>(null);
+  const changeExhibit = (step: number) => {
+    const next = (exhibitRef.current + step + projects.length) % projects.length;
+    exhibitRef.current = next;
+    setExhibit(next);
+    paintMonitor.current?.(next);
+  };
   const mount = useRef<HTMLDivElement>(null);
   const worldRoot = useRef<HTMLDivElement>(null);
   const labels = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -106,7 +119,7 @@ export default function FoundryWorld() {
       for(let i=0;i<8;i++){const a=i*Math.PI/4;const foot=box(.35,.15,.35,Math.cos(a)*2.9,.14,Math.sin(a)*2.9,chrome);foot.rotation.y=-a;box(.09,.035,.15,Math.cos(a)*2.9,.23,Math.sin(a)*2.9,lime);}
       // Inlaid floor markings and radial routes between stations.
       for(let i=-3;i<=3;i++){if(i===0)continue;const length=Math.sqrt(3.0**2-(i*.7)**2)*2;box(length,.008,.012,0,.132,i*.7,graphite);box(.012,.008,length,i*.7,.132,0,graphite);}
-      const core=cylinder(.78,.14,.18,chrome);cylinder(.69,.16,.28,dark);ring(.65,.018,.38,glow);
+      cylinder(.78,.14,.18,chrome);cylinder(.69,.16,.28,dark);ring(.65,.018,.38,glow);
       const coreOrb=mesh(new THREE.IcosahedronGeometry(.38,1),lime);coreOrb.position.y=1.25;
       const halo=mesh(new THREE.TorusGeometry(.7,.055,12,64),chrome);halo.position.y=1.25;halo.rotation.x=.9;halo.rotation.y=.4;
       const haloTwo=mesh(new THREE.TorusGeometry(.58,.022,8,64),glow);haloTwo.position.y=1.25;haloTwo.rotation.y=1.1;
@@ -130,7 +143,35 @@ export default function FoundryWorld() {
       const work=stationGroups.get("projects")!;work.rotation.y=.18;
       box(1.45,.11,.7,0,.47,.15,graphite,work);for(const x of [-.54,.54])box(.07,.35,.5,x,.25,.15,chrome,work);
       box(.13,.35,.12,0,.68,-.07,chrome,work);box(1.38,.83,.1,0,1.13,-.11,chrome,work);box(1.29,.74,.11,0,1.13,-.09,dark,work);box(1.17,.63,.025,0,1.13,-.019,screen,work);
-      for(let i=0;i<6;i++){box(.23+(i%3)*.17,.025,.017,-.22+(i%2)*.08,1.36-i*.085,.001,i%2===0?glow:cyan,work);}
+      const display = document.createElement("canvas");
+      display.width = 768;
+      display.height = 414;
+      const context = display.getContext("2d")!;
+      const texture = new THREE.CanvasTexture(display);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const monitor = mesh(new THREE.PlaneGeometry(1.17,.63), new THREE.MeshBasicMaterial({map:texture,toneMapped:false}), work);
+      monitor.position.set(0,1.13,.001);
+      paintMonitor.current = index => {
+        const project = projects[index];
+        const wash = context.createLinearGradient(0,0,768,414);
+        wash.addColorStop(0,"#211f46");
+        wash.addColorStop(1,["#327d82","#985b4f","#715595","#936589","#476daa","#895369"][index % 6]);
+        context.fillStyle = wash;
+        context.fillRect(0,0,768,414);
+        context.strokeStyle = "#ffffff26";
+        for(let radius=60;radius<500;radius+=35){
+          context.beginPath(); context.arc(730,25,radius,0,Math.PI*2); context.stroke();
+        }
+        context.fillStyle = "#eee8ff";
+        context.font = "24px monospace";
+        context.fillText(project.category.toUpperCase(),42,75);
+        context.font = "bold 68px sans-serif";
+        context.fillText(project.name,40,235,680);
+        context.font = "28px monospace";
+        context.fillText(project.language,42,325);
+        texture.needsUpdate = true;
+      };
+      paintMonitor.current(exhibitRef.current);
       box(.76,.035,.25,-.08,.55,.35,dark,work);for(let i=0;i<5;i++)box(.055,.012,.16,-.34+i*.13,.573,.35,chrome,work);box(.16,.04,.22,.53,.56,.34,lime,work);
       // Toolkit station: data modules with emissive status indicators.
       const data=stationGroups.get("stack")!;data.rotation.y=-.3;
@@ -151,12 +192,53 @@ export default function FoundryWorld() {
       particlesGeometry.setAttribute("position",new THREE.Float32BufferAttribute(particlePositions,3));const particleMaterial=new THREE.PointsMaterial({color:0xc3f4a0,size:.022,transparent:true,opacity:.6});scene.add(new THREE.Points(particlesGeometry,particleMaterial));
       const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();let pressed={x:0,y:0};
       const down=(e:PointerEvent)=>{pressed={x:e.clientX,y:e.clientY};};
-      const up=(e:PointerEvent)=>{if(Math.hypot(e.clientX-pressed.x,e.clientY-pressed.y)>7)return;const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(pointer,camera);const object=raycaster.intersectObjects(selectable,false)[0]?.object;const id=object?.userData.station;if(id){activeRef.current=id;setActive(id);api.current?.focus(id);}};
-      renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointerup",up);
+      const pickStation = (event: PointerEvent): Station | undefined => {
+        const bounds = renderer.domElement.getBoundingClientRect();
+        pointer.set((event.clientX-bounds.left)/bounds.width*2-1,1-(event.clientY-bounds.top)/bounds.height*2);
+        raycaster.setFromCamera(pointer,camera);
+        return raycaster.intersectObjects(selectable,false)[0]?.object.userData.station;
+      };
+      let hovered: Station | undefined;
+      const move = (event: PointerEvent) => {
+        hovered = event.buttons ? undefined : pickStation(event);
+        renderer.domElement.style.cursor = event.buttons ? "grabbing" : hovered ? "pointer" : "grab";
+      };
+      const leave = () => { hovered = undefined; };
+      const up = (event: PointerEvent) => {
+        if (Math.hypot(event.clientX-pressed.x,event.clientY-pressed.y)>7) return;
+        const id = pickStation(event);
+        if (!id) return;
+        if (id === "projects" && activeRef.current === id && openButton.current) {
+          openButton.current.click();
+          return;
+        }
+        activeRef.current = id;
+        setActive(id);
+        api.current?.focus(id);
+      };
+      renderer.domElement.addEventListener("pointerdown",down);
+      renderer.domElement.addEventListener("pointerup",up);
+      renderer.domElement.addEventListener("pointermove",move);
+      renderer.domElement.addEventListener("pointerleave",leave);
       let destination: InstanceType<typeof THREE.Vector3> | null=null;
-      const focus=(id:Station)=>{const group=stationGroups.get(id);if(!group){destination=new THREE.Vector3(6,5.4,7.5);return;}const views:Record<string,[number,number,number]>={experience:[-7,5.4,7.2],projects:[3.7,5.4,8.5],stack:[7.4,5.3,6.4],contact:[.4,5.7,9.6]};destination=new THREE.Vector3(...views[id]);};
-      const zoom=(scale:number)=>{const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(scale);offset.clampLength(8,17);camera.position.copy(controls.target).add(offset);destination=null;controls.update();};
-      api.current={focus,zoom,reset:()=>{destination=new THREE.Vector3(6,5.4,7.5);}};
+      const lookAt = new THREE.Vector3(0,.35,0);
+      const focus = (id: Station) => {
+        const group = stationGroups.get(id);
+        if (!group) {
+          lookAt.set(0,.35,0);
+          destination = new THREE.Vector3(6,5.4,7.5);
+          return;
+        }
+        lookAt.copy(group.position);
+        lookAt.y += id === "projects" ? 1.08 : .8;
+        const offset = id === "projects" ? [.45,.45,3.2] : [2,1.5,3.6];
+        destination = lookAt.clone().add(new THREE.Vector3(offset[0],offset[1],offset[2]));
+        playingRef.current = false;
+        setPlaying(false);
+      };
+      const zoom=(scale:number)=>{const offset=camera.position.clone().sub(controls.target);offset.multiplyScalar(scale);offset.clampLength(2.5,17);camera.position.copy(controls.target).add(offset);destination=null;controls.update();};
+      api.current={focus,zoom,reset:()=>focus("overview")};
+      focus(activeRef.current);
       const keydown=(e:KeyboardEvent)=>{if(!["ArrowLeft","ArrowRight","+","-","Escape"].includes(e.key))return;e.preventDefault();destination=null;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0,1,0),e.key==="ArrowLeft"?.17:-.17).add(controls.target);controls.update();}else if(e.key==="+")zoom(.9);else if(e.key==="-")zoom(1.1);else reset();};
       renderer.domElement.addEventListener("keydown",keydown);
       const interaction=()=>{destination=null;playingRef.current=false;setPlaying(false);};controls.addEventListener("start",interaction);
@@ -164,21 +246,24 @@ export default function FoundryWorld() {
       const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(host);resize();
       let visible=true,raf=0,last=0,elapsed=0;
       const animate=(now:number)=>{raf=requestAnimationFrame(animate);if(!visible||document.hidden)return;const dt=Math.min((now-last)/1000,.05);if(now-last<32)return;last=now;elapsed+=dt;
-        if(destination){if(reduced.matches){camera.position.copy(destination);destination=null;}else{camera.position.lerp(destination,.075);if(camera.position.distanceTo(destination)<.02)destination=null;}}
+        if(destination){controls.target.lerp(lookAt,reduced.matches ? 1 : .12);if(reduced.matches){camera.position.copy(destination);destination=null;}else{camera.position.lerp(destination,.075);if(camera.position.distanceTo(destination)<.02)destination=null;}}
         controls.autoRotate=playingRef.current&&!reduced.matches&&!destination;controls.autoRotateSpeed=.4;controls.update(dt);
         if(!reduced.matches){world.position.y=Math.sin(elapsed*.7)*.045;halo.rotation.z=elapsed*.18;haloTwo.rotation.x=elapsed*.22;coreOrb.rotation.y=elapsed*.3;dataGem.rotation.y=-elapsed*.5;drone.position.set(Math.cos(elapsed*.32)*3.8,1.5+Math.sin(elapsed*.7)*.2,Math.sin(elapsed*.32)*3.8);drone.rotation.y=-elapsed*.32;lowerRing.rotation.z=Math.sin(elapsed*.5)*.03;}
         else{world.position.y=0;drone.position.set(3.6,1.5,-1);}
-        stationGroups.forEach((g,id)=>{const chosen=id===activeRef.current;g.scale.lerp(new THREE.Vector3(chosen?1.12:1,chosen?1.12:1,chosen?1.12:1),.1);});
+        stationGroups.forEach((group,id) => {
+          const scale = id === activeRef.current ? 1.12 : id === hovered ? 1.07 : 1;
+          group.scale.setScalar(THREE.MathUtils.lerp(group.scale.x,scale,reduced.matches ? 1 : .12));
+        });
         world.updateMatrixWorld(true);const r=host.getBoundingClientRect();stations.forEach(st=>{const button=labels.current[st.id];if(!button)return;const position=new THREE.Vector3(...st.position as [number,number,number]);world.localToWorld(position);position.project(camera);button.style.left=`${(position.x*.5+.5)*r.width}px`;button.style.top=`${(-position.y*.5+.5)*r.height}px`;button.style.visibility=position.z>1||Math.abs(position.x)>1.1||Math.abs(position.y)>1.1?"hidden":"visible";});
         renderer.render(scene,camera);
       };
       const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;},{threshold:0});observer.observe(host);raf=requestAnimationFrame(animate);setReady(true);
       const contextLost=(e:Event)=>{e.preventDefault();setFallback(true);setReady(false);cancelAnimationFrame(raf);};renderer.domElement.addEventListener("webglcontextlost",contextLost);
-      cleanup=()=>{cancelAnimationFrame(raf);observer.disconnect();resizeObserver.disconnect();controls.removeEventListener("start",interaction);controls.dispose();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("webglcontextlost",contextLost);allGeometries.forEach(g=>g.dispose());scene.traverse(o=>{if(o instanceof THREE.Mesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}});particleMaterial.dispose();env.dispose();renderer.dispose();renderer.domElement.remove();api.current=null;};
+      cleanup=()=>{cancelAnimationFrame(raf);observer.disconnect();resizeObserver.disconnect();controls.removeEventListener("start",interaction);controls.dispose();renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerleave",leave);renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("keydown",keydown);renderer.domElement.removeEventListener("webglcontextlost",contextLost);allGeometries.forEach(g=>g.dispose());scene.traverse(o=>{if(o instanceof THREE.Mesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>m.dispose());}});texture.dispose();paintMonitor.current=null;particleMaterial.dispose();env.dispose();renderer.dispose();renderer.domElement.remove();api.current=null;};
       if(disposed)cleanup();
     })().catch(()=>{if(!disposed)setFallback(true);});
     return()=>{disposed=true;cleanup();};
-  },[]);
+  },[projects]);
   const info=stations.find(s=>s.id===active)||overview;
   return <div ref={worldRoot} role={expanded?"dialog":"region"} aria-modal={expanded||undefined} aria-label="Orbit Foundry interactive workspace" className={`foundry-world${expanded?" is-expanded":""}${fallback?" is-fallback":""}`}>
     <div className="world-topline"><span><span className="live-dot"/> ORBIT FOUNDRY <span className="world-version">/ 01</span></span><span className="world-controls"><button onClick={()=>{setPlaying(!playing);playingRef.current=!playing;}} aria-label={playing?"Pause scene rotation":"Play scene rotation"} aria-pressed={playing} disabled={reduce||fallback}>{playing&&!reduce?<Pause size={14}/>:<Play size={14}/>}</button><button onClick={reset} aria-label="Reset 3D view" disabled={fallback}><RotateCcw size={14}/></button><button onClick={()=>setExpanded(!expanded)} aria-label={expanded?"Close expanded scene":"Expand 3D scene"} aria-pressed={expanded}><Maximize2 size={14}/></button></span></div>
@@ -188,10 +273,17 @@ export default function FoundryWorld() {
       {!ready&&!fallback&&<div className="world-loading"><Compass size={26}/><span>Preparing your orbit…</span></div>}
       {fallback&&<div className="world-fallback"><div className="fallback-island"><div className="fallback-monitor"><Code2 size={45}/></div><div className="fallback-core"/></div><p>Explore the workspace using the stations below.</p></div>}
       {ready&&!fallback&&<div className="world-hotspots">{stations.map(st=><button key={st.id} ref={el=>{labels.current[st.id]=el;}} className={`world-hotspot${active===st.id?" selected":""}`} aria-label={`Focus ${st.name} station`} onClick={()=>select(st.id)}><span className="hotspot-dot"/><span>{st.name}</span></button>)}</div>}
-      <div className="world-drag-hint"><Compass size={12}/><span>{fallback?"YOUR PORTFOLIO, YOUR WAY":"DRAG TO ORBIT · SELECT A STATION"}</span></div>
+      <div className="world-drag-hint"><Compass size={12}/><span>{fallback?"YOUR PORTFOLIO, YOUR WAY":"DRAG TO ORBIT · TAP AN OBJECT"}</span></div>
       <div className="world-zoom"><button aria-label="Zoom in 3D scene" onClick={()=>api.current?.zoom(.87)} disabled={fallback}><Plus size={15}/></button><button aria-label="Zoom out 3D scene" onClick={()=>api.current?.zoom(1.13)} disabled={fallback}><Minus size={15}/></button></div>
     </div>
     <div className="world-stations" aria-label="Workspace stations">{stations.map(st=>{const Icon=st.icon;return <button key={st.id} className={active===st.id?"active":""} onClick={()=>select(st.id)} aria-pressed={active===st.id}><Icon size={15}/><span>{st.name}</span><small>{st.code}</small></button>})}</div>
+    {active === "projects" && <div className="monitor-browser">
+      <button aria-label="Previous monitor project" onClick={() => changeExhibit(-1)}><ChevronLeft size={18}/></button>
+      <button className="monitor-open" ref={openButton} onClick={() => { setExpanded(false); onOpenProject(exhibit,openButton.current); }}>
+        <span aria-live="polite">{projects[exhibit].name}</span><small>Open project</small>
+      </button>
+      <button aria-label="Next monitor project" onClick={() => changeExhibit(1)}><ChevronRight size={18}/></button>
+    </div>}
     <div className="world-info" aria-live="polite"><div className="world-info-copy"><p>{active==="overview"?"A WORLD OF POSSIBILITIES":`STATION ${stations.find(s=>s.id===active)?.code} / ${stations.find(s=>s.id===active)?.name.toUpperCase()}`}</p><h3>{info.title}</h3><span>{info.text}</span><a href={`#${info.id}`} onClick={()=>setExpanded(false)}>{info.action}<ArrowUpRight size={14}/></a></div><div className="world-cycle"><button aria-label="Previous station" onClick={()=>cycle(-1)}><ChevronLeft size={16}/></button><button aria-label="Next station" onClick={()=>cycle(1)}><ChevronRight size={16}/></button></div></div>
   </div>;
 }

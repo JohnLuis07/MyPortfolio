@@ -1,15 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type PointerEvent } from "react";
-import ProjectIllustration from "@/components/portfolio/project-illustration";
-import SectionScene from "@/components/portfolio/section-scene";
-import FoundryWorld from "@/components/portfolio/foundry-world";
-import SpatialObject from "@/components/portfolio/spatial-object";
-import { useSpatialMotion } from "@/components/portfolio/spatial-motion";
-import { ArrowUpRight, ArrowDown, Code2, Menu, X, MapPin, Route, ScanFace, Gamepad2, NotebookPen, Smartphone, Film, FileText, Layers, Warehouse, Sprout, Database, Search, ArrowUp, GraduationCap, Compass, ChevronRight, Check } from "lucide-react";
-
-function Github({size = 20}: {size?: number}) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M9 19c-4.3 1.3-4.3-2.2-6-2.7M15 22v-3.4c0-1 .1-1.5-.5-2 3.1-.4 6.5-1.5 6.5-7A5.4 5.4 0 0 0 19.5 6c.2-.8.2-2.1-.2-3.2 0 0-1.2-.4-3.8 1.4a13 13 0 0 0-7 0C5.9 2.4 4.7 2.8 4.7 2.8c-.4 1.1-.4 2.4-.2 3.2A5.4 5.4 0 0 0 3 9.6c0 5.5 3.4 6.6 6.5 7-.6.5-.6 1.2-.5 2V22"/></svg>; }
-function Linkedin({size = 20}: {size?: number}) { return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 10v7m0-10v.1M11 17v-7m0 3a3 3 0 0 1 6 0v4"/></svg>; }
+import { useEffect, useRef, useState } from "react";
+import { ArrowDown, ArrowUpRight, ChevronLeft, ChevronRight, Code2, Compass, Database, Film, Gamepad2, GraduationCap, Layers, Menu, NotebookPen, Route, ScanFace, Smartphone, Sprout, Warehouse, X } from "lucide-react";
+import TerminalStage from "@/components/portfolio/terminal-stage";
+import ProjectDemo from "@/components/portfolio/project-demo";
+import PortfolioSearch from "@/components/portfolio/portfolio-search";
 
 const github = "https://github.com/JohnLuis07";
 const linkedin = "https://ph.linkedin.com/in/john-luis-magtoto-872a74192";
@@ -55,98 +50,106 @@ const projects = [
   { name: "CINESTREAM", language: "TypeScript", category: "Web", number: "06", description: "A TypeScript movie-streaming project. Browse the repository to explore its interface and implementation.", visual: "cinema", repo: "JohnLuis07/CINESTREAM", label: "CINESTREAM", tagline: "A cinematic interface.", icon: Film },
 ];
 
-function ProjectArtwork({ project }: { project: (typeof projects)[number] }) {
-  const Icon = project.icon;
-  return <div className={`project-visual showcase-art ${project.visual}`} aria-hidden="true">
-    <span className="visual-caption">{project.category.toUpperCase()} / {project.number}</span>
-    <div className="project-art-grid" /><div className="art-orbit"/><div className="art-block block-one"/><div className="art-block block-two"/>
-    <ProjectIllustration kind={project.visual}/><div className="project-art-content"><Icon size={34} strokeWidth={1.2}/><strong>{project.label}</strong><span>{project.tagline}</span></div>
-    <span className="visual-arrow"><ArrowUpRight size={20}/></span>
-  </div>;
-}
-
-function tiltCard(event: PointerEvent<HTMLElement>) {
-  if (event.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const card = event.currentTarget; const box = card.getBoundingClientRect();
-  const x = Math.max(0,Math.min(1,(event.clientX-box.left)/box.width)), y = Math.max(0,Math.min(1,(event.clientY-box.top)/box.height));
-  const sensitivity = event.pointerType === "mouse" ? 8 : 3;
-  card.style.setProperty("--tilt-x", `${(0.5-y)*sensitivity}deg`);card.style.setProperty("--tilt-y", `${(x-0.5)*sensitivity}deg`);
-  card.style.setProperty("--light-x", `${x*100}%`);card.style.setProperty("--light-y", `${y*100}%`);
-}
-function resetCard(event: PointerEvent<HTMLElement>) {
-  event.currentTarget.style.setProperty("--tilt-x", "0deg");event.currentTarget.style.setProperty("--tilt-y", "0deg");
-}
-function releaseCard(event: PointerEvent<HTMLElement>) {
-  if(event.pointerType !== "mouse") resetCard(event);
-}
+const chapters = [
+  {id:"home",label:"Introduction"}, {id:"about",label:"Background"}, {id:"stack",label:"Skills"},
+  {id:"projects",label:"Projects"}, {id:"contact",label:"Contact"}
+];
+const colors = ["#276b64","#926545","#67488c","#755b7d","#356d81","#985644"];
+const entries = [
+  ...chapters.map(ch => ({title:ch.label,detail:"Chapter",keywords:ch.id,href:"#"+ch.id})),
+  ...projects.map(p => ({title:p.name,detail:"Project",keywords:p.language+" "+p.description,href:"#projects",repo:p.repo})),
+  ...experience.map((item,i)=>({title:item.title,detail:"Experience",keywords:item.tags.join(" "),href:"#experience-"+i}))
+];
 
 export default function Home() {
-  useSpatialMotion();
-  const [filter, setFilter] = useState("All");
-  const [menu, setMenu] = useState(false);
-  const [query, setQuery] = useState("");
-  const [experienceIndex, setExperienceIndex] = useState(0);
-  const [contactIndex, setContactIndex] = useState(0);
-  const [backgroundIndex, setBackgroundIndex] = useState(0);
-  const [toolkitIndex, setToolkitIndex] = useState(0);
-  const BackgroundIcon = background[backgroundIndex].icon;
-  const contactRoutes = [
-    { label: "LinkedIn", title: "Start a conversation", href: linkedin, description: "Connect with me about an idea, a project, or an opportunity." },
-    { label: "GitHub", title: "Explore my code", href: github, description: "Browse source code and the projects I’m building." },
-    { label: "Résumé", title: "Get the full picture", href: resume, description: "Explore my background in Android and full-stack development." },
+  const [chapter,setChapter]=useState(0);
+  const [skill,setSkill]=useState(0);
+  const [project,setProject]=useState(3);
+  const [menu,setMenu]=useState(false);
+  const [selection,setSelection]=useState<number|null>(null);
+  const dialog=useRef<HTMLDialogElement>(null);
+  const selected=projects[project], group=toolkit[skill];
+  const screens=[
+    {title:"Digital Reality",lines:["John Luis Magtoto","Android & full-stack","Explore background"],accent:"#65567c"},
+    {title:"Field notes",lines:["University of the Philippines","Nabas, Aklan","Explore skills"],accent:"#626d76"},
+    {title:group.title,lines:[group.items.join(" / "),"Next skill group"],accent:"#596e78",chips:group.items},
+    {title:selected.name,lines:[selected.language,selected.category,"Open project"],accent:colors[project],motif:selected.visual},
+    {title:"Connect",lines:["John Luis Magtoto","Open LinkedIn"],accent:"#7a626b"}
   ];
-  const [activeSection, setActiveSection] = useState("home");
-  const [selected, setSelected] = useState<(typeof projects)[number] | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const nav = useRef<HTMLElement>(null);
-  const visibleProjects = projects.filter(p => (filter === "All" || p.category === filter) && `${p.name} ${p.description} ${p.language}`.toLowerCase().includes(query.toLowerCase().trim()));
-  useEffect(() => {
-    const sections = Array.from(document.querySelectorAll<HTMLElement>("main[id], main section[id]"));
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const height = document.documentElement.scrollHeight - innerHeight;
-      document.documentElement.style.setProperty("--reading-progress", `${height > 0 ? scrollY / height * 100 : 0}%`);
-      const current = sections.filter(el => el.getBoundingClientRect().top <= 160).at(-1);
-      setActiveSection(current?.id || "home");
-    };
-    const scroll = () => { if (!frame) frame = requestAnimationFrame(update); };
-    window.addEventListener("scroll", scroll, { passive: true });
-    window.addEventListener("resize", scroll); update();
-    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", scroll); window.removeEventListener("resize", scroll); };
-  }, []);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (event: KeyboardEvent) => { if (event.key === "Escape") { setMenu(false); menuButton.current?.focus(); } };
-    const outside = (event: globalThis.PointerEvent) => { if (!nav.current?.contains(event.target as Node) && !menuButton.current?.contains(event.target as Node)) setMenu(false); };
-    const desktop = matchMedia("(min-width: 861px)");
-    const resize = () => { if (desktop.matches) setMenu(false); };
-    document.addEventListener("keydown", close); document.addEventListener("pointerdown", outside); desktop.addEventListener("change", resize);
-    return () => { document.removeEventListener("keydown", close); document.removeEventListener("pointerdown", outside); desktop.removeEventListener("change", resize); };
-  }, [menu]);
-  useEffect(() => {
-    if (!selected) return;
-    const modal = dialog.current;
-    const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    modal?.showModal(); document.body.style.overflow = "hidden";
-    return () => { modal?.close(); document.body.style.overflow = overflow; previous?.focus({ preventScroll: true }); };
-  }, [selected]);
-  return <><a className="skip-link" href="#main-content">Skip to content</a><div className="reading-progress" aria-hidden="true"/><div className="ambient-light" aria-hidden="true"/>
-    <header className="header spatial-header"><a className="logo" href="#home" aria-label="John Luis home">jl<span>.</span><span className="logo-slash">/</span></a><nav ref={nav} id="main-navigation" className={menu ? "nav open" : "nav"} aria-label="Main navigation">{["Experience", "Projects", "About", "Stack", "Contact"].map(x=><a key={x} aria-current={activeSection===x.toLowerCase()?"location":undefined} href={`#${x.toLowerCase()}`} onClick={()=>setMenu(false)}>{x}</a>)}<a className="nav-contact" href={resume} target="_blank" rel="noreferrer" onClick={()=>setMenu(false)}>View Résumé <ArrowUpRight size={15}/></a></nav><button ref={menuButton} className="menu-toggle" aria-controls="main-navigation" aria-label={menu ? "Close navigation" : "Open navigation"} aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button></header>
-    <main id="home"><span id="main-content" tabIndex={-1}/><section className="hero container foundry-hero"><div className="hero-copy spatial-copy"><div className="eyebrow"><span className="live-dot"/> SOFTWARE DEVELOPER · PHILIPPINES</div><p className="intro">Hey, I’m John Luis <span className="wave">↗</span></p><h1>Ideas take<br/> shape.<br/><span className="serif">Let’s explore.</span></h1><p className="hero-description">I turn complex workflows into intuitive Android and web experiences. Explore the systems I build, the ideas I’m testing, and the tools behind them.</p><div className="hero-actions"><a className="button primary" href="#projects">Discover my work <ArrowDown size={18}/></a><a className="button secondary" href={resume} target="_blank" rel="noreferrer"><FileText size={16}/> View Résumé</a><div className="hero-socials"><a className="social-icon" href={github} target="_blank" rel="noreferrer" aria-label="GitHub"><Github size={20}/></a><a className="social-icon" href={linkedin} target="_blank" rel="noreferrer" aria-label="LinkedIn"><Linkedin size={20}/></a></div></div><div className="hero-at-a-glance" aria-label="Explore portfolio"><a href="#experience"><Smartphone size={18}/><span><strong>Android & web</strong><small>Enterprise engineering</small></span><ArrowUpRight size={14}/></a><a href="#projects"><Layers size={18}/><span><strong>06 selected projects</strong><small>Web · mobile · games</small></span><ArrowUpRight size={14}/></a></div></div><FoundryWorld/><div className="hero-bottom"><span><MapPin size={13}/> Nabas, Aklan · Philippines</span><a href="#experience">SCROLL TO EXPLORE <ArrowDown size={14}/></a><span className="mono">&lt; built with intention /&gt;</span></div></section>
-    <div className="ticker" aria-label="Development interests"><div>CREATIVE THINKING <span>✳</span> PROBLEM SOLVING <span>✳</span> CONSTANT LEARNING <span>✳</span> BUILDING WHAT’S NEXT <span>✳</span> CREATIVE THINKING <span>✳</span></div></div>
-    <section id="experience" className="section experience-section container spatial-section" aria-labelledby="experience-heading"><SpatialObject shape="layers"/>
-      <div className="section-top"><div><p className="eyebrow muted">01 / PROFESSIONAL EXPERIENCE</p><h2 id="experience-heading">Built for the<br/>{" "}<span className="serif">real world.</span></h2></div><a className="text-link" href={linkedin} target="_blank" rel="noreferrer">Experience on LinkedIn <ArrowUpRight size={16}/></a></div>
-      <div className="experience-workspace"><SectionScene kind="experience" title="The Delivery Line" subtitle="01 / ENGINEERING IN MOTION" options={[{label:"Mobile"},{label:"Web"},{label:"Warehouse"},{label:"Agriculture"},{label:"Data"}]} selected={experienceIndex} onSelect={setExperienceIndex}/><div className="experience-focus" aria-live="polite"><span className="eyebrow muted">ENGINEERING FOCUS / 0{experienceIndex+1}</span><h3>{experience[experienceIndex].title}</h3><p>{experience[experienceIndex].description}</p><div className="skill-tags">{experience[experienceIndex].tags.map(tag=><span key={tag}>{tag}</span>)}</div><a href={`#experience-area-${experienceIndex}`} className="text-link">Explore this area <ArrowDown size={15}/></a></div></div>
-      <div className="experience-list experience-bento">{experience.map((item,index)=>{const Icon=item.icon;return <article id={`experience-area-${index}`} className={`experience-item depth-card ${experienceIndex===index?"scene-selected":""}`} onPointerDown={tiltCard} onPointerMove={tiltCard} onPointerLeave={resetCard} onPointerUp={releaseCard} onPointerCancel={resetCard} key={item.title}><div className="experience-marker"><span>{String(index+1).padStart(2,"0")}</span><Icon size={22} strokeWidth={1.5}/></div><div><h3>{item.title}</h3>{index===2&&<div className="workflow-map" aria-label="Warehouse workflow"><span>Receive</span><ChevronRight size={14}/><span>Store</span><ChevronRight size={14}/><span>Dispatch</span></div>}<p>{item.description}</p><div className="skill-tags">{item.tags.map(tag=><span key={tag}>{tag}</span>)}</div></div></article>})}</div>
-      <div className="experience-end"><span>Enterprise & WMS solutions · Mobile & web delivery</span><a className="text-link" href={resume} target="_blank" rel="noreferrer"><FileText size={15}/> View full résumé <ArrowUpRight size={16}/></a></div>
-    </section>
-    <section id="projects" className="section container spatial-section"><SpatialObject shape="cube"/><div className="section-top"><div><p className="eyebrow muted">02 / SELECTED PROJECTS</p><h2>Ideas in <span className="serif">action.</span></h2></div><a className="text-link" href={github+"?tab=repositories"} target="_blank" rel="noreferrer">All repositories <ArrowUpRight size={16}/></a></div><SectionScene kind="projects" title="The Project Pavilion" subtitle="02 / A GALLERY OF POSSIBILITIES" options={[{label:"All",description:"The complete collection: web experiences, Android applications, and games."},{label:"Web",description:"Explore web projects, from attendance systems to productivity and entertainment."},{label:"Mobile",description:"Native Android projects, designed for the next step on the go."},{label:"Games",description:"Step into a different kind of build: interactive games written in C#."}]} selected={["All","Web","Mobile","Games"].indexOf(filter)} onSelect={i=>setFilter(["All","Web","Mobile","Games"][i])}/><div className="project-toolbar"><p>Find your next rabbit hole.</p><span className="project-filter-state">{filter} projects</span></div><div className="project-search-row"><label className="project-search"><Search size={17}/><span className="sr-only">Search projects by name or technology</span><input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search projects or technologies…"/></label><p role="status" aria-live="polite">{visibleProjects.length} {visibleProjects.length===1?"project":"projects"}</p></div><div className="project-grid">{visibleProjects.map(p=><button type="button" className="project depth-card" onPointerDown={tiltCard} onPointerMove={tiltCard} onPointerLeave={resetCard} onPointerUp={releaseCard} onPointerCancel={resetCard} onClick={()=>setSelected(p)} aria-label={`View ${p.name} project details`} key={p.repo}><ProjectArtwork project={p}/><div className="project-heading"><h3>{p.name}</h3><span>{p.language}</span></div><p>{p.description}</p><span className="project-source"><Github size={13}/> View project <ArrowUpRight size={13}/></span></button>)}</div>{visibleProjects.length===0&&<div className="project-empty"><h3>No projects found</h3><p>Try a different technology or browse the full collection.</p><button className="button primary" onClick={()=>{setQuery("");setFilter("All");}}>Reset filters</button></div>}</section>
-    <section id="about" className="about section container spatial-section"><SpatialObject shape="orbit"/><div><p className="eyebrow muted">03 / BEHIND THE CODE</p><h2>A curious mind.<br/>{" "}A builder’s <span className="serif">mindset.</span></h2></div><div className="about-layout"><div className="background-panel"><SectionScene kind="about" title="The Curiosity Orbit" subtitle="03 / CHAPTERS OF A BUILDER" options={background.map(item=>({label:item.label}))} selected={backgroundIndex} onSelect={setBackgroundIndex}/><div className="background-content" key={backgroundIndex}><BackgroundIcon size={26} strokeWidth={1.4}/><h3>{background[backgroundIndex].title}</h3><p>{background[backgroundIndex].text}</p><div className="skill-tags">{background[backgroundIndex].tags.map(tag=><span key={tag}>{tag}</span>)}</div></div><div className="profile-location"><MapPin size={14}/><span>Nabas, Aklan, Philippines</span><span className="live-dot"/></div></div><div className="about-copy depth-card" onPointerDown={tiltCard} onPointerMove={tiltCard} onPointerLeave={resetCard} onPointerUp={releaseCard} onPointerCancel={resetCard}><p>I’m John Luis Magtoto, a Computer Science graduate from the University of the Philippines and a professional software developer based in Nabas, Aklan.</p><p>My work combines enterprise Android engineering, full-stack web development, and database operations. I adapt my tools to the project, moving between Java and XML, C# MVC, and Oracle and PostgreSQL to deliver practical solutions.</p><p>Alongside a broad collegiate foundation in programming and web development, I’m expanding into cross-platform mobile and cloud technologies with Flutter and Firebase.</p><a className="text-link" href={linkedin} target="_blank" rel="noreferrer">Connect on LinkedIn <ArrowUpRight size={16}/></a><div className="about-note"><span className="live-dot"/> ALWAYS CURIOUS. ALWAYS BUILDING.</div></div></div></section>
-    <section id="stack" className="section stack-section container spatial-section"><SpatialObject shape="steps"/><div className="section-top"><div><p className="eyebrow muted">04 / THE TOOLKIT</p><h2>Adaptable by design.<br/>{" "}<span className="serif">Grounded in experience.</span></h2></div><p className="stack-note">Enterprise tools, academic foundations,<br/>and the technologies I’m exploring next.</p></div><div className="toolkit-explorer"><div className="toolkit-grid" role="group" aria-label="Explore toolkit categories">{toolkit.map((group,index)=><button type="button" className={`toolkit-group ${index===toolkitIndex?"selected":""}`} aria-pressed={index===toolkitIndex} onClick={()=>setToolkitIndex(index)} key={group.title}><div className="toolkit-card-top"><span className="toolkit-note">{group.note}</span><span className="toolkit-select-icon">{index===toolkitIndex?<Check size={15}/>:<ArrowUpRight size={15}/>}</span></div><h3>{group.title}</h3><div className="skill-tags">{group.items.map(item=><span key={item}>{item}</span>)}</div></button>)}</div><aside className="toolkit-insight" aria-live="polite"><span className="eyebrow muted">IN MY WORKFLOW / 0{toolkitIndex+1}</span><SectionScene kind="toolkit" title="The Systems Lab" subtitle="04 / PIECES THAT WORK TOGETHER" options={[{label:"Android"},{label:"Web"},{label:"Data"},{label:"Foundation"},{label:"Projects"},{label:"Exploring"}]} selected={toolkitIndex} onSelect={setToolkitIndex}/><h3>{toolkit[toolkitIndex].title}</h3><p>{toolkitDetails[toolkitIndex]}</p><a className="text-link" href={toolkitIndex===4?"#projects":toolkitIndex===3||toolkitIndex===5?"#about":"#experience"}>Explore {toolkitIndex===4?"projects":toolkitIndex===3||toolkitIndex===5?"my background":"experience"}<ArrowUpRight size={16}/></a></aside></div></section>
-    <section id="contact" className="contact container"><div className="eyebrow"><span className="live-dot"/> 05 / WHAT’S NEXT?</div><h2>Good things start<br/>with a <span className="serif">conversation.</span><span className="green-period">↗</span></h2><div className="contact-transmission"><SectionScene kind="contact" title="The Signal Station" subtitle="05 / LET’S MAKE A CONNECTION" options={contactRoutes.map(route=>({label:route.label}))} selected={contactIndex} onSelect={setContactIndex}/><div className="contact-destination" aria-live="polite"><p>{contactRoutes[contactIndex].description}</p><a href={contactRoutes[contactIndex].href} target="_blank" rel="noreferrer" className="button primary">{contactRoutes[contactIndex].title}<ArrowUpRight size={17}/></a></div></div><div className="contact-bottom"><p>Have an idea, a question, or something interesting?<br/>Let’s connect and see where it goes.</p><a className="button primary" href={linkedin} target="_blank" rel="noreferrer">Say hello on LinkedIn <ArrowUpRight size={18}/></a></div></section>
-    </main>{selected&&<dialog ref={dialog} className="project-dialog" aria-labelledby="project-dialog-title" onCancel={()=>setSelected(null)} onClick={e=>{if(e.target===e.currentTarget)setSelected(null);}}><div className="dialog-body"><button className="dialog-close" aria-label="Close project details" onClick={()=>setSelected(null)} autoFocus><X size={20}/></button><ProjectArtwork project={selected}/><p className="eyebrow muted">{selected.category} / {selected.language}</p><h2 id="project-dialog-title">{selected.name}</h2><p className="dialog-description">{selected.description}</p><div className="dialog-meta"><span>Source repository</span><span>{selected.repo}</span></div><a className="button primary" href={`https://github.com/${selected.repo}`} target="_blank" rel="noreferrer"><Github size={17}/> Explore on GitHub <ArrowUpRight size={17}/></a></div></dialog>}<a className={`back-to-top ${activeSection!=="home"?"visible":""}`} href="#home" aria-label="Back to top"><ArrowUp size={19}/></a><footer className="container spatial-footer"><SpatialObject shape="cube"/><a className="logo" href="#home">jl<span>.</span></a><p>© {new Date().getFullYear()} John Luis Magtoto</p><div><a href={resume} target="_blank" rel="noreferrer">Résumé <ArrowUpRight size={13}/></a><a href={github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={13}/></a><a href={linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={13}/></a><a href="#home" aria-label="Back to top">↑</a></div></footer>
-  </>;
+  useEffect(()=>{
+    const scenes=chapters.map(ch=>document.getElementById(ch.id)!);
+    const update=()=>{let next=0;scenes.forEach((el,i)=>{if(el.getBoundingClientRect().top<=innerHeight*.48)next=i;});setChapter(next);};
+    update();window.addEventListener("scroll",update,{passive:true});window.addEventListener("resize",update);
+    return ()=>{window.removeEventListener("scroll",update);window.removeEventListener("resize",update);};
+  },[]);
+  useEffect(()=>{
+    const onKey=(e:KeyboardEvent)=>{if(e.key==="Escape")setMenu(false);};
+    document.addEventListener("keydown",onKey);return ()=>document.removeEventListener("keydown",onKey);
+  },[]);
+  const hasSelection=selection!==null;
+  useEffect(()=>{if(hasSelection && !dialog.current?.open)dialog.current?.showModal();},[hasSelection]);
+  const open=(index:number)=>setSelection(index);
+  const stepExhibit=(direction:number)=>{
+    if(chapter===2)setSkill(current=>(current+direction+toolkit.length)%toolkit.length);
+    else if(chapter===3)setProject(current=>(current+direction+projects.length)%projects.length);
+    else location.hash=chapters[(chapter+direction+chapters.length)%chapters.length].id;
+  };
+  const activate=()=>{
+    if(chapter===2)setSkill((skill+1)%toolkit.length);
+    else if(chapter===3)open(project);
+    else if(chapter===4)window.open(linkedin,"_blank","noopener,noreferrer");
+    else location.hash=chapters[chapter+1].id;
+  };
+  const view=selection===null?null:projects[selection];
+  return <div className="digital-reality">
+    <a href="#main-content" className="skip-link">Skip to content</a>
+    <header className="reel-header">
+      <a href="#home" className="reel-brand" aria-label="John Luis Magtoto home"><span>jl.</span> Digital Reality</a>
+      <nav id="reel-nav" className={menu?"is-open":""} aria-label="Chapters">
+        {chapters.slice(1).map((ch,i)=><a key={ch.id} href={"#"+ch.id} aria-current={chapter===i+1?"location":undefined} onClick={()=>setMenu(false)}>{ch.label}</a>)}
+      </nav>
+      <PortfolioSearch entries={entries} onProject={repo=>{const i=projects.findIndex(p=>p.repo===repo);if(i>=0){setProject(i);open(i);}}}/>
+      <button className="reel-menu" aria-label="Toggle chapters" aria-expanded={menu} aria-controls="reel-nav" onClick={()=>setMenu(!menu)}>{menu?<X/>:<Menu/>}</button>
+    </header>
+    <TerminalStage screen={screens[chapter]} onActivate={activate} onStep={stepExhibit}/>
+    <main id="main-content" tabIndex={-1}>
+      <section id="home" className="reel-scene reel-hero">
+        <div className="reel-copy">
+          <p className="reel-label">Android & full-stack developer</p>
+          <h1>John Luis<br/><em>Magtoto.</em></h1>
+          <p className="reel-intro">I build Android apps and full-stack web tools that make complex workflows easier to use.</p>
+          <div className="reel-actions"><a className="reel-primary" href="#projects">Explore projects <ArrowDown size={16}/></a><a href={resume} target="_blank" rel="noreferrer">Résumé <ArrowUpRight size={15}/></a></div>
+          <small className="reel-location">Nabas, Aklan · Philippines</small>
+        </div>
+      </section>
+      <section id="about" className="reel-scene"><div className="reel-copy">
+        <p className="reel-label">Background & experience</p><h2>Behind the <em>work.</em></h2>
+        {background.map(item=><p key={item.label}>{item.text}</p>)}
+        <div className="reel-index">{experience.map((item,i)=><details key={item.title} id={"experience-"+i}><summary>{item.title}</summary><p>{item.description}</p><small>{item.tags.join(" · ")}</small></details>)}</div>
+        <a className="reel-link" href={linkedin} target="_blank" rel="noreferrer">Experience on LinkedIn <ArrowUpRight size={15}/></a>
+      </div></section>
+      <section id="stack" className="reel-scene"><div className="reel-copy">
+        <p className="reel-label">Skills & technologies</p><h2>The <em>toolkit.</em></h2>
+        <div className="reel-tabs" role="group" aria-label="Skill categories">{toolkit.map((item,i)=><button key={item.title} aria-pressed={skill===i} onClick={()=>setSkill(i)}>{item.title}</button>)}</div>
+        <div className="reel-feature" aria-live="polite"><small>{group.note}</small><h3>{group.items.join(" · ")}</h3><p>{toolkitDetails[skill]}</p></div>
+      </div></section>
+      <section id="projects" className="reel-scene"><div className="reel-copy">
+        <p className="reel-label">Selected projects</p><h2>On <em>display.</em></h2>
+        <div className="reel-projects" role="group" aria-label="Select a project">{projects.map((p,i)=><button key={p.repo} aria-pressed={project===i} onClick={()=>setProject(i)}>{p.name}<small>{p.category}</small></button>)}</div>
+        <div className="reel-feature" key={selected.repo}><small>{selected.language}</small><h3>{selected.name}</h3><p>{selected.description}</p><button className="reel-primary" onClick={()=>open(project)}>Explore project <ArrowUpRight size={15}/></button></div>
+      </div></section>
+      <section id="contact" className="reel-scene"><div className="reel-copy">
+        <p className="reel-label">Contact</p><h2>Let’s <em>connect.</em></h2><p>Have a project in mind? Get in touch about an idea, a collaboration, or an opportunity.</p>
+        <div className="reel-actions"><a className="reel-primary" href={linkedin} target="_blank" rel="noreferrer">Open LinkedIn <ArrowUpRight size={16}/></a><a href={github} target="_blank" rel="noreferrer">GitHub <ArrowUpRight size={15}/></a><a href={resume} target="_blank" rel="noreferrer">Résumé <ArrowUpRight size={15}/></a></div>
+      </div></section>
+    </main>
+    <div className="reel-progress" aria-label="Exhibition chapters">{chapters.map((ch,i)=><a key={ch.id} href={"#"+ch.id} aria-label={ch.label} aria-current={chapter===i?"location":undefined}/>)}</div>
+    <dialog ref={dialog} className="project-dialog" aria-labelledby="project-dialog-title" onClick={e=>{if(e.target===dialog.current)dialog.current.close();}} onClose={()=>setSelection(null)}>
+      {view&&<div className="dialog-body"><button className="dialog-close" aria-label="Close project details" onClick={()=>dialog.current?.close()}><X/></button>
+        <div className="dialog-cover" key={view.repo}><ProjectDemo kind={view.visual} name={view.name}/></div>
+        <div className="dialog-story"><small>{view.category} · {view.language}</small><h2 id="project-dialog-title">{view.name}</h2><p>{view.description}</p><a className="reel-primary" href={"https://github.com/"+view.repo} target="_blank" rel="noreferrer">Explore on GitHub <ArrowUpRight size={15}/></a></div>
+        <div className="dialog-pagination"><button onClick={()=>setSelection(((selection??0)+projects.length-1)%projects.length)}><ChevronLeft/>Previous</button><span>{(selection??0)+1} / {projects.length}</span><button onClick={()=>setSelection(((selection??0)+1)%projects.length)}>Next<ChevronRight/></button></div>
+      </div>}
+    </dialog>
+  </div>;
 }
